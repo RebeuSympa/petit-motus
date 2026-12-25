@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Petit Motus pour Justine</title>
+  <style>
+    :root {
+      --bg: #121213; --card-bg: #1a1a1b; --border-empty: #3a3a3c;
+      --border-active: #565758; --text: #ffffff; --green: #538d4e;
+      --yellow: #b59f3b; --gray: #3a3a3c; --key-bg: #818384;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; user-select: none; }
+    body { background-color: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; justify-content: space-between; height: 100vh; height: 100dvh; padding: 10px; overflow: hidden; }
+
+    /* Écran d'accueil */
+    #welcome-screen { 
+      position: absolute; 
+      inset: 0; 
+      background: var(--bg); 
+      z-index: 9999; 
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      justify-content: center; 
+      padding: 24px; 
+      text-align: center; 
+    }
+    #welcome-screen.hidden { 
+      opacity: 0; 
+      visibility: hidden; 
+      pointer-events: none; 
+      transition: 0.4s; 
+    }
+    .welcome-card { 
+      background: var(--card-bg); 
+      border: 1px solid var(--border-empty); 
+      border-radius: 16px; 
+      padding: 30px; 
+      max-width: 380px; 
+      position: relative;
+      z-index: 10000;
+    }
+    .rules-list { text-align: left; margin: 24px 0; display: flex; flex-direction: column; gap: 12px; font-size: 0.9rem; }
+    .rule-badge { padding: 2px 8px; border-radius: 4px; font-weight: bold; font-size: 0.8rem; }
+    .rules-italic { font-style: italic; color: #aaa; margin-top: 10px; font-size: 0.85rem; }
+    #start-btn { background-color: var(--green); color: white; border: none; padding: 12px 24px; border-radius: 8px; width: 100%; font-weight: bold; cursor: pointer; text-transform: uppercase; }
+
+    /* Jeu */
+    header { text-align: center; padding-bottom: 8px; border-bottom: 1px solid var(--border-empty); width: 100%; max-width: 480px; }
+    #board-container { display: flex; justify-content: center; align-items: center; flex-grow: 1; width: 100%; perspective: 1000px; }
+    #board { display: grid; grid-template-rows: repeat(6, 1fr); gap: 5px; width: 100%; max-width: 380px; }
+    .row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .tile { aspect-ratio: 1; border: 2px solid var(--border-empty); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; font-weight: bold; text-transform: uppercase; transition: border-color 0.1s; }
+    .tile.active { border-color: var(--border-active); animation: pop 0.15s ease-in-out; }
+    
+    /* Clavier */
+    #keyboard { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 6px; }
+    .keyboard-row { display: flex; justify-content: center; gap: 4px; touch-action: manipulation; }
+    .key { background-color: var(--key-bg); color: var(--text); border: none; border-radius: 4px; height: 48px; flex: 1; cursor: pointer; text-transform: uppercase; font-weight: bold; font-size: 0.85rem; transition: background-color 0.2s; }
+    .key.large { flex: 1.5; font-size: 0.75rem; }
+
+    /* Modal */
+    #modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); align-items: center; justify-content: center; padding: 15px; z-index: 30; }
+    #modal-content { background: var(--card-bg); border: 1px solid var(--border-empty); border-radius: 12px; padding: 20px; text-align: center; max-width: 380px; width: 100%; max-height: 90vh; overflow-y: auto; }
+    #modal-content h2 { font-size: 1.3rem; margin-bottom: 8px; }
+    #modal-msg { font-size: 0.85rem; margin-bottom: 15px; text-align: left; white-space: pre-line; color: #d7dadc; line-height: 1.35; }
+    #modal-action-btn { display: block; background-color: var(--green); color: white; padding: 10px; border-radius: 6px; text-decoration: none; font-weight: bold; font-size: 0.95rem; }
+
+    .correct { background-color: var(--green) !important; border-color: var(--green) !important; }
+    .present { background-color: var(--yellow) !important; border-color: var(--yellow) !important; }
+    .absent { background-color: var(--gray) !important; border-color: var(--gray) !important; }
+
+    @keyframes pop { 
+      0% { transform: scale(0.8); opacity: 0; }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Animation de retournement 3D fluide */
+    .tile.flip {
+      animation: flipTile 0.6s ease forwards;
+    }
+
+    @keyframes flipTile {
+      0% { transform: rotateX(0deg); }
+      50% { 
+        transform: rotateX(90deg); 
+        background-color: var(--bg); 
+        border-color: var(--border-empty); 
+      }
+      100% { transform: rotateX(0deg); }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="welcome-screen">
+    <div class="welcome-card">
+      <h1>MOTUS 💌</h1>
+      <div class="rules-list">
+        <div class="rule-item"><span class="rule-badge" style="background:var(--green)">Vert</span> La lettre est bien placée.</div>
+        <div class="rule-item"><span class="rule-badge" style="background:var(--yellow)">Jaune</span> La lettre est dans le mot mais mal placée.</div>
+        <div class="rule-item">🎯 Trouve le mot secret en 6 essais !</div>
+        <div class="rules-italic">Bon Justine, j'ai cru comprendre que t'es pas très message... t'inquiète, on peut arranger ça 😌 Indice : 2 mots collés</div>
+      </div>
+      <button id="start-btn" onclick="startGame()">C'EST PARTI !</button>
+    </div>
+  </div>
+
+  <header><h1>MOTUS JUSTINE</h1></header>
+
+  <div id="board-container"><div id="board"></div></div>
+
+  <div id="keyboard">
+    <div class="keyboard-row">
+      <button class="key" data-key="A">A</button><button class="key" data-key="Z">Z</button><button class="key" data-key="E">E</button><button class="key" data-key="R">R</button><button class="key" data-key="T">T</button><button class="key" data-key="Y">Y</button><button class="key" data-key="U">U</button><button class="key" data-key="I">I</button><button class="key" data-key="O">O</button><button class="key" data-key="P">P</button>
+    </div>
+    <div class="keyboard-row">
+      <button class="key" data-key="Q">Q</button><button class="key" data-key="S">S</button><button class="key" data-key="D">D</button><button class="key" data-key="F">F</button><button class="key" data-key="G">G</button><button class="key" data-key="H">H</button><button class="key" data-key="J">J</button><button class="key" data-key="K">K</button><button class="key" data-key="L">L</button><button class="key" data-key="M">M</button>
+    </div>
+    <div class="keyboard-row">
+      <button class="key large" data-key="ENTER">OK</button><button class="key" data-key="W">W</button><button class="key" data-key="X">X</button><button class="key" data-key="C">C</button><button class="key" data-key="V">V</button><button class="key" data-key="B">B</button><button class="key" data-key="N">N</button><button class="key large" data-key="BACKSPACE">⌫</button>
+    </div>
+  </div>
+
+  <div id="modal">
+    <div id="modal-content">
+      <h2>Bravo ! 🎉</h2>
+      <p id="modal-msg"></p>
+      <a id="modal-action-btn" href="https://snapchat.com/t/F1nAYLys" target="_blank">Je t'attends ici ?</a>
+    </div>
+  </div>
+
+  <script>
+    const TARGET_WORD = "DATEMOI";
+    let currentRow = 0, currentTile = 0, currentGuess = "", isGameOver = false, isRevealing = false;
+
+    const board = document.getElementById("board");
+    for (let r = 0; r < 6; r++) {
+      const row = document.createElement("div"); row.className = "row"; row.id = `row-${r}`;
+      for (let c = 0; c < 7; c++) {
+        const tile = document.createElement("div"); tile.className = "tile"; tile.id = `tile-${r}-${c}`;
+        row.appendChild(tile);
+      }
+      board.appendChild(row);
+    }
+
+    function startGame() {
+      document.getElementById("welcome-screen").classList.add("hidden");
+    }
+
+    function handleKey(key) {
+      if (isGameOver || isRevealing) return;
+      
+      if (key === "ENTER") {
+        if (currentGuess.length === 7) {
+          isRevealing = true;
+          const rowTiles = document.getElementById(`row-${currentRow}`).children;
+          let targetArr = TARGET_WORD.split("");
+          let status = Array(7).fill("absent");
+
+          for (let i = 0; i < 7; i++) {
+            if (currentGuess[i] === targetArr[i]) { 
+              status[i] = "correct"; 
+              targetArr[i] = null; 
+            }
+          }
+
+          for (let i = 0; i < 7; i++) {
+            if (status[i] !== "correct" && targetArr.includes(currentGuess[i])) { 
+              status[i] = "present"; 
+              targetArr[targetArr.indexOf(currentGuess[i])] = null; 
+            }
+          }
+          
+          for (let i = 0; i < 7; i++) {
+            setTimeout(() => {
+              const tile = rowTiles[i];
+              tile.classList.add("flip");
+              // On applique la couleur au milieu du retournement (à 300ms sur les 600ms de l'animation)
+              setTimeout(() => {
+                tile.classList.add(status[i]);
+              }, 300);
+
+              if (i === 6) {
+                setTimeout(() => {
+                  isRevealing = false;
+                  if (currentGuess === TARGET_WORD) {
+                    isGameOver = true;
+                    document.getElementById("modal-msg").innerText = `T'es pas très message, j'ai compris 😌\nMais on peut arranger ça : un verre, et t'auras plus besoin de me répondre par écrit.\nPromis, je te laisse jouer la psy (et flex un peu) 😝`;
+                    document.getElementById("modal").style.display = "flex";
+                  } else if (currentRow < 5) { 
+                    currentRow++; 
+                    currentTile = 0; 
+                    currentGuess = ""; 
+                  } else { 
+                    alert("Raté ! C'était DATE MOI 😌 Du coup, on se le fait ce verre ?"); 
+                    isGameOver = true; 
+                  }
+                }, 400);
+              }
+            }, i * 250);
+          }
+        }
+      } else if (key === "BACKSPACE") {
+        if (currentTile > 0) { 
+          currentTile--; 
+          currentGuess = currentGuess.slice(0, -1); 
+          document.getElementById(`tile-${currentRow}-${currentTile}`).textContent = ""; 
+        }
+      } else if (currentGuess.length < 7) {
+        const tile = document.getElementById(`tile-${currentRow}-${currentTile}`);
+        tile.textContent = key;
+        tile.classList.add("active");
+        currentGuess += key;
+        currentTile++;
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+        const key = e.key.toUpperCase();
+        if (key === "ENTER" || key === "BACKSPACE" || /^[A-Z]$/.test(key)) handleKey(key);
+      }
+    });
+
+    document.getElementById("keyboard").addEventListener("click", (e) => {
+      if (e.target.matches(".key")) handleKey(e.target.getAttribute("data-key"));
+    });
+  </script>
+</body>
+</html>
