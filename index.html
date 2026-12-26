@@ -133,7 +133,7 @@
   </div>
 
   <script>
-    const TARGET_WORD = "DATEMOI";
+    const TARGET_WORD = atob("REFURU1PSQ==");
     let currentRow = 0, currentTile = 0, currentGuess = "", isGameOver = false, isRevealing = false;
 
     const board = document.getElementById("board");
@@ -195,7 +195,7 @@
                     currentTile = 0; 
                     currentGuess = ""; 
                   } else { 
-                    alert("Raté ! C'était DATE MOI 😌 Du coup, on se le fait ce verre ?"); 
+                    alert("Raté ! 😌 Mais on peut arranger ça : recharge la page et retente ta chance"); 
                     isGameOver = true; 
                   }
                 }, 400);
